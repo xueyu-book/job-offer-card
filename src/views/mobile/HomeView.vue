@@ -120,7 +120,7 @@
 
 <script setup>
 import { onUnmounted, provide, ref } from 'vue'
-import SplashScreen from '@/components/web/SplashScreen.vue'
+import SplashScreen from '@/components/mobile/SplashScreen.vue'
 import FlipCountdown from '@/components/mobile/FlipCountdown.vue'
 import CardShowcaseSection from '@/components/mobile/CardShowcaseSection.vue'
 import MerchShowcaseSection from '@/components/mobile/MerchShowcaseSection.vue'
