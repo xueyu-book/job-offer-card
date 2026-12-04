@@ -12,9 +12,20 @@
       (function () {
         var ua = navigator.userAgent || ''
         var mobile = /Android.*Mobile|iPhone|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+        try {
+          if (new URLSearchParams(location.search).get('device') === 'mobile') mobile = true
+        } catch (e) {}
         if (!mobile) return
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', '#070001')
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+          meta.remove()
+        })
+        ;['light', 'dark'].forEach(function (scheme) {
+          var meta = document.createElement('meta')
+          meta.name = 'theme-color'
+          meta.content = '#070001'
+          meta.media = '(prefers-color-scheme: ' + scheme + ')'
+          document.head.appendChild(meta)
+        })
         document.documentElement.style.background = '#070001'
       })()
     </script>

@@ -9,6 +9,7 @@
       aria-modal="true"
       aria-label="开屏"
     >
+      <div class="splash-screen__veil" aria-hidden="true"></div>
       <div class="splash-screen__stage">
         <img class="icon-deco icon-deco--outer" src="@/assets/images/mobile/splash/3.svg" alt="" />
         <img class="icon-deco icon-deco--mid" src="@/assets/images/mobile/splash/2.svg" alt="" />
@@ -27,7 +28,7 @@ const emit = defineEmits(['done'])
 
 const DURATION_MS = 2000
 const LEAVE_MS = 220
-const SPLASH_COLOR = '#7b00ff'
+const THEME_COLOR = '#070001'
 
 const visible = ref(true)
 const leaving = ref(false)
@@ -35,46 +36,24 @@ const playKey = ref(0)
 let closeTimer = null
 let leaveTimer = null
 let doneEmitted = false
-let previousTheme = null
-let previousHtmlBg = ''
-let previousBodyBg = ''
-let chromePainted = false
 
-function setThemeColor(color) {
+function reassertThemeColor() {
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
     meta.remove()
   })
-  const meta = document.createElement('meta')
-  meta.name = 'theme-color'
-  meta.content = color
-  document.head.appendChild(meta)
-}
-
-function paintSplashChrome() {
-  if (!chromePainted) {
-    const meta = document.querySelector('meta[name="theme-color"]')
-    previousTheme = meta?.getAttribute('content') ?? null
-    previousHtmlBg = document.documentElement.style.backgroundColor
-    previousBodyBg = document.body.style.backgroundColor
-    chromePainted = true
+  for (const scheme of ['light', 'dark']) {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.content = THEME_COLOR
+    meta.media = `(prefers-color-scheme: ${scheme})`
+    document.head.appendChild(meta)
   }
-  setThemeColor(SPLASH_COLOR)
-  document.documentElement.style.backgroundColor = SPLASH_COLOR
-  document.body.style.backgroundColor = SPLASH_COLOR
-}
-
-function restoreSplashChrome() {
-  if (!chromePainted) return
-  if (previousTheme) setThemeColor(previousTheme)
-  document.documentElement.style.backgroundColor = previousHtmlBg
-  document.body.style.backgroundColor = previousBodyBg
-  chromePainted = false
 }
 
 function emitDone() {
   if (doneEmitted) return
   doneEmitted = true
-  restoreSplashChrome()
+  reassertThemeColor()
   emit('done')
 }
 
@@ -91,6 +70,7 @@ function clearCloseTimer() {
 
 function hideSplash() {
   leaving.value = true
+  reassertThemeColor()
   leaveTimer = window.setTimeout(() => {
     visible.value = false
     leaving.value = false
@@ -113,7 +93,7 @@ function startSplash() {
   leaving.value = false
   playKey.value += 1
   visible.value = true
-  paintSplashChrome()
+  reassertThemeColor()
   scheduleClose()
 }
 
@@ -127,7 +107,7 @@ function onPrerenderingChange() {
 
 onMounted(() => {
   window.addEventListener('pageshow', onPageShow)
-  paintSplashChrome()
+  reassertThemeColor()
 
   if (document.prerendering) {
     document.addEventListener('prerenderingchange', onPrerenderingChange, { once: true })
@@ -204,26 +184,40 @@ $rise: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  background-color: #7b00ff;
   overflow: hidden;
-  opacity: 1;
-  transition: opacity 0.22s ease;
+  // 与 theme-color 相同。Safari 会把铺满视口的背景色采进状态栏和底栏，
+  // 开屏移除后也不会重新取色，所以这层不能是紫色。
+  background-color: #070001;
 
   &--leaving {
-    opacity: 0;
     pointer-events: none;
+
+    .splash-screen__veil,
+    .splash-screen__stage {
+      opacity: 0;
+    }
   }
+}
+
+.splash-screen__veil {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 1PX);
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1PX);
+  left: 0;
+  background-color: #7b00ff;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
 }
 
 .splash-screen__stage {
   position: relative;
+  z-index: 1;
   width: 375px;
   height: 667px;
   flex: none;
   overflow: hidden;
+  transition: opacity 0.22s ease;
 }
 
 .splash-screen img {
@@ -279,14 +273,15 @@ $rise: 36px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-screen {
+  .splash-screen__veil,
+  .splash-screen__stage {
     transition: none;
+  }
 
-    img {
-      animation: none;
-      opacity: 1;
-      transform: none;
-    }
+  .splash-screen img {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 </style>
